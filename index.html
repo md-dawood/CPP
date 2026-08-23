@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DailyFit Planner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .timeline-line::before {
+            content: '';
+            position: absolute;
+            top: 0; bottom: 0; left: 19px;
+            width: 2px;
+            background: #374151;
+            z-index: 0;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen font-sans">
+
+    <!-- Navigation -->
+    <nav class="border-b border-gray-800 bg-gray-950 px-6 py-4 flex justify-between items-center sticky top-0 z-50">
+        <div class="flex items-center space-x-3">
+            <i class="fa-solid fa-bolt text-indigo-500 text-2xl"></i>
+            <span class="text-xl font-bold tracking-wide text-white">DailyFit<span class="text-indigo-400">Planner</span></span>
+        </div>
+        <div class="flex space-x-4">
+            <button onclick="switchTab('planner')" class="nav-btn text-indigo-400 border-b-2 border-indigo-500 pb-1 font-medium">Timeline Planner</button>
+            <button onclick="switchTab('tracker')" class="nav-btn text-gray-400 hover:text-white pb-1 font-medium">Routine Tracker</button>
+            <button onclick="switchTab('health')" class="nav-btn text-gray-400 hover:text-white pb-1 font-medium">Health Logs</button>
+            <button onclick="switchTab('profile')" class="nav-btn text-gray-400 hover:text-white pb-1 font-medium">Profile Settings</button>
+        </div>
+    </nav>
+
+    <main class="max-w-6xl mx-auto p-6">
+        
+        <!-- TAB 1: PLANNER & AUTO-SLOT ENGINE -->
+        <section id="tab-planner" class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Add Task / Trigger Panel -->
+                <div class="bg-gray-800 p-5 rounded-xl border border-gray-700 h-fit space-y-4">
+                    <h2 class="text-lg font-semibold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-plus text-indigo-400"></i> Add Schedule Task
+                    </h2>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Task Name</label>
+                        <input type="text" id="task-title" placeholder="e.g. Client Call, Grocery Shopping" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Start Time</label>
+                            <input type="time" id="task-start" value="10:00" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm focus:outline-none focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">End Time</label>
+                            <input type="time" id="task-end" value="11:00" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm focus:outline-none focus:border-indigo-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Category</label>
+                        <select id="task-category" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm focus:outline-none focus:border-indigo-500">
+                            <option value="work">Work / Anchor Event</option>
+                            <option value="errand">Errand / Chore</option>
+                        </select>
+                    </div>
+                    <button onclick="addFixedTask()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 rounded-lg text-sm transition">
+                        Add & Trigger Re-Plan
+                    </button>
+                    <div class="text-xs text-gray-400 bg-gray-900/50 p-3 rounded-lg border border-gray-700/50">
+                        <i class="fa-solid fa-circle-info text-indigo-400"></i> <b>Rule Engine:</b> Work/errands act as locked anchors. Workouts & meals will automatically shift into free gaps!
+                    </div>
+                </div>
+
+                <!-- Live Unified Timeline View -->
+                <div class="lg:col-span-2 bg-gray-800 p-5 rounded-xl border border-gray-700">
+                    <div class="flex justify-between items-center mb-6">
+                        <div>
+                            <h2 class="text-xl font-bold text-white">Today's Unified Timeline</h2>
+                            <p class="text-xs text-gray-400">Chores, Workouts, and Meals on a single living schedule</p>
+                        </div>
+                        <button onclick="runAutoSlotEngine()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-3 py-2 rounded-lg font-medium transition flex items-center gap-1">
+                            <i class="fa-solid fa-arrows-rotate"></i> Force Re-Plan
+                        </button>
+                    </div>
+
+                    <div id="timeline-container" class="relative timeline-line space-y-4 pl-2">
+                        <!-- Dynamic Cards Render Here -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: ROUTINE TRACKER -->
+        <section id="tab-tracker" class="hidden space-y-6">
+            <h2 class="text-xl font-bold text-white">Daily Routine & Consistency Dashboard</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-gray-800 p-5 rounded-xl border border-gray-700">
+                    <p class="text-gray-400 text-sm">Tasks Progress</p>
+                    <p id="stats-progress" class="text-3xl font-bold text-indigo-400 mt-2">0%</p>
+                    <p id="stats-count" class="text-xs text-gray-500 mt-1">0 / 0 completed</p>
+                </div>
+                <div class="bg-gray-800 p-5 rounded-xl border border-gray-700">
+                    <p class="text-gray-400 text-sm">Workout Session</p>
+                    <p id="stats-workout" class="text-xl font-bold text-emerald-400 mt-2">Pending</p>
+                </div>
+                <div class="bg-gray-800 p-5 rounded-xl border border-gray-700">
+                    <p class="text-gray-400 text-sm">Meals Logged</p>
+                    <p id="stats-meals" class="text-xl font-bold text-amber-400 mt-2">0 Logged</p>
+                </div>
+            </div>
+            
+            <div class="bg-gray-800 p-5 rounded-xl border border-gray-700">
+                <h3 class="text-md font-semibold text-white mb-3">Weekly Consistency Tracker</h3>
+                <div class="grid grid-cols-7 gap-2 text-center">
+                    <div class="bg-gray-900 p-3 rounded-lg border border-emerald-500/30"><p class="text-xs text-gray-400">Mon</p><i class="fa-solid fa-check text-emerald-400 mt-2"></i></div>
+                    <div class="bg-gray-900 p-3 rounded-lg border border-emerald-500/30"><p class="text-xs text-gray-400">Tue</p><i class="fa-solid fa-check text-emerald-400 mt-2"></i></div>
+                    <div class="bg-gray-900 p-3 rounded-lg border border-emerald-500/30"><p class="text-xs text-gray-400">Wed</p><i class="fa-solid fa-check text-emerald-400 mt-2"></i></div>
+                    <div class="bg-gray-900 border-2 border-indigo-500 p-3 rounded-lg"><p class="text-xs text-indigo-400 font-bold">Today</p><i class="fa-solid fa-spinner text-indigo-400 mt-2 animate-spin"></i></div>
+                    <div class="bg-gray-900 p-3 rounded-lg"><p class="text-xs text-gray-400">Fri</p><span class="text-gray-600 block mt-2">-</span></div>
+                    <div class="bg-gray-900 p-3 rounded-lg"><p class="text-xs text-gray-400">Sat</p><span class="text-gray-600 block mt-2">-</span></div>
+                    <div class="bg-gray-900 p-3 rounded-lg"><p class="text-xs text-gray-400">Sun</p><span class="text-gray-600 block mt-2">-</span></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: HEALTH TRACKER -->
+        <section id="tab-health" class="hidden space-y-6">
+            <div class="bg-amber-950/40 border border-amber-600/30 p-4 rounded-xl text-xs text-amber-300">
+                <i class="fa-solid fa-triangle-exclamation mr-1"></i> <b>Disclaimer:</b> The health-tracking module is for personal record-keeping only and does not provide medical advice or treatment.
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Log Vitals -->
+                <div class="bg-gray-800 p-5 rounded-xl border border-gray-700 space-y-4">
+                    <h3 class="text-md font-semibold text-white">Log Health Metric / Test Result</h3>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Metric Type</label>
+                        <select id="health-metric" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm">
+                            <option value="Blood Pressure">Blood Pressure (mmHg)</option>
+                            <option value="Fasting Sugar">Fasting Sugar (mg/dL)</option>
+                            <option value="Vitamin D">Vitamin D (ng/mL)</option>
+                            <option value="Weight">Weight (kg)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Value</label>
+                        <input type="text" id="health-value" placeholder="e.g. 120/80 or 95" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm">
+                    </div>
+                    <button onclick="addHealthMetric()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2 rounded-lg text-sm">Log Metric</button>
+                </div>
+
+                <!-- History -->
+                <div class="bg-gray-800 p-5 rounded-xl border border-gray-700">
+                    <h3 class="text-md font-semibold text-white mb-4">Logged History</h3>
+                    <div id="health-list" class="space-y-3">
+                        <!-- Health items -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: PROFILE SETTINGS -->
+        <section id="tab-profile" class="hidden space-y-6">
+            <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 max-w-2xl space-y-4">
+                <h2 class="text-lg font-semibold text-white">User Preferences</h2>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Fitness Goal</label>
+                    <select id="pref-goal" onchange="runAutoSlotEngine()" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm">
+                        <option value="Strength">Strength & Muscle Gain</option>
+                        <option value="Cardio">Cardio & Fat Loss</option>
+                        <option value="Flexibility">Flexibility & Yoga</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Diet Type</label>
+                    <select id="pref-diet" onchange="runAutoSlotEngine()" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm">
+                        <option value="High Protein">High Protein</option>
+                        <option value="Vegetarian">Vegetarian Nutrition</option>
+                        <option value="Keto">Keto / Low Carb</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Preferred Workout Slot Window</label>
+                    <select id="pref-workout-time" onchange="runAutoSlotEngine()" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm">
+                        <option value="evening">Evening Slot (after 17:00)</option>
+                        <option value="morning">Morning Slot (07:00 - 10:00)</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // State Store
+        let state = {
+            tasks: [
+                { id: 1, title: 'Work Session 1', start: '09:00', end: '12:00', type: 'anchor', category: 'work', done: false },
+                { id: 2, title: 'Errands & Cleaning', start: '14:00', end: '15:00', type: 'anchor', category: 'errand', done: false },
+                { id: 3, title: 'Deep Work / Office', start: '15:30', end: '18:00', type: 'anchor', category: 'work', done: false }
+            ],
+            healthLogs: [
+                { id: 1, metric: 'Fasting Sugar', value: '92 mg/dL', date: '2026-08-20' },
+                { id: 2, metric: 'Blood Pressure', value: '118/78 mmHg', date: '2026-08-21' }
+            ]
+        };
+
+        // Navigation Switcher
+        function switchTab(tab) {
+            ['planner', 'tracker', 'health', 'profile'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+            });
+            document.getElementById(`tab-${tab}`).classList.remove('hidden');
+            updateTrackerStats();
+        }
+
+        // Time Utility Helpers
+        const timeToMins = t => {
+            const [h, m] = t.split(':').map(Number);
+            return h * 60 + m;
+        };
+        const minsToTime = m => {
+            const h = Math.floor(m / 60).toString().padStart(2, '0');
+            const min = (m % 60).toString().padStart(2, '0');
+            return `${h}:${min}`;
+        };
+
+        // Add User Fixed Anchor Task
+        function addFixedTask() {
+            const title = document.getElementById('task-title').value || 'Work Session';
+            const start = document.getElementById('task-start').value;
+            const end = document.getElementById('task-end').value;
+            const category = document.getElementById('task-category').value;
+
+            if (timeToMins(start) >= timeToMins(end)) {
+                alert('End time must be after start time!');
+                return;
+            }
+
+            state.tasks.push({
+                id: Date.now(),
+                title, start, end,
+                type: 'anchor',
+                category,
+                done: false
+            });
+
+            document.getElementById('task-title').value = '';
+            runAutoSlotEngine();
+        }
+
+        // AUTO-SLOT RULE-BASED ENGINE
+        function runAutoSlotEngine() {
+            // Keep locked anchor events
+            let anchors = state.tasks.filter(t => t.type === 'anchor').sort((a,b) => timeToMins(a.start) - timeToMins(b.start));
+            
+            let workoutGoal = document.getElementById('pref-goal').value;
+            let dietType = document.getElementById('pref-diet').value;
+            let prefWorkoutTime = document.getElementById('pref-workout-time').value;
+
+            let timeline = [...anchors];
+
+            // 1. Slot Meals (Lunch around 12:00-14:00, Dinner around 19:00-21:00)
+            let lunchTime = findSlotInWindow(anchors, 720, 840, 45); // 12:00 - 14:00
+            if (lunchTime) {
+                timeline.push({
+                    id: 'meal-lunch',
+                    title: `Lunch (${dietType} Meal)`,
+                    start: minsToTime(lunchTime.start),
+                    end: minsToTime(lunchTime.start + 45),
+                    type: 'meal', category: 'meal', done: false
+                });
+            }
+
+            let dinnerTime = findSlotInWindow(anchors, 1140, 1260, 45); // 19:00 - 21:00
+            if (dinnerTime) {
+                timeline.push({
+                    id: 'meal-dinner',
+                    title: `Dinner (${dietType} Special)`,
+                    start: minsToTime(dinnerTime.start),
+                    end: minsToTime(dinnerTime.start + 45),
+                    type: 'meal', category: 'meal', done: false
+                });
+            }
+
+            // Re-sort with meals before slotting workout
+            timeline.sort((a,b) => timeToMins(a.start) - timeToMins(b.start));
+
+            // 2. Slot Fitness Session into Gaps
+            let workoutWindow = prefWorkoutTime === 'morning' ? [420, 600] : [1020, 1200]; // Morning: 7-10am, Evening: 5-8pm
+            let workoutSlot = findSlotInWindow(timeline, workoutWindow[0], workoutWindow[1], 45);
+
+            // Fallback if preferred gap is blocked
+            if (!workoutSlot) {
+                workoutSlot = findSlotInWindow(timeline, 420, 1320, 45);
+            }
+
+            if (workoutSlot) {
+                timeline.push({
+                    id: 'workout-session',
+                    title: `Fitness: ${workoutGoal} Session`,
+                    start: minsToTime(workoutSlot.start),
+                    end: minsToTime(workoutSlot.start + 45),
+                    type: 'fitness', category: 'fitness', done: false
+                });
+            }
+
+            // Final Sort for Display
+            state.tasks = timeline.sort((a,b) => timeToMins(a.start) - timeToMins(b.start));
+            renderTimeline();
+            updateTrackerStats();
+        }
+
+        function findSlotInWindow(tasks, windowStart, windowEnd, durationMins) {
+            let current = windowStart;
+            for (let t of tasks) {
+                let tStart = timeToMins(t.start);
+                let tEnd = timeToMins(t.end);
+
+                if (tStart >= current + durationMins && tStart <= windowEnd) {
+                    return { start: current };
+                }
+                if (tEnd > current) {
+                    current = Math.max(current, tEnd);
+                }
+            }
+            if (current + durationMins <= windowEnd) {
+                return { start: current };
+            }
+            return null;
+        }
+
+        // Render UI Cards
+        function renderTimeline() {
+            const container = document.getElementById('timeline-container');
+            container.innerHTML = '';
+
+            state.tasks.forEach(task => {
+                let badgeColor = 'bg-gray-700 text-gray-300';
+                let icon = 'fa-briefcase';
+
+                if (task.type === 'fitness') {
+                    badgeColor = 'bg-blue-600/30 text-blue-400 border-blue-500/50';
+                    icon = 'fa-dumbbell';
+                } else if (task.type === 'meal') {
+                    badgeColor = 'bg-emerald-600/30 text-emerald-400 border-emerald-500/50';
+                    icon = 'fa-utensils';
+                } else if (task.category === 'errand') {
+                    badgeColor = 'bg-purple-600/30 text-purple-400 border-purple-500/50';
+                    icon = 'fa-list-check';
+                }
+
+                const el = document.createElement('div');
+                el.className = `relative pl-8 pr-4 py-3 bg-gray-800/80 rounded-xl border border-gray-700/80 flex justify-between items-center ${task.done ? 'opacity-50 line-through' : ''}`;
+                
+                el.innerHTML = `
+                    <div class="absolute -left-[9px] top-4 w-5 h-5 rounded-full border-2 border-gray-900 ${task.type === 'fitness' ? 'bg-blue-500' : task.type === 'meal' ? 'bg-emerald-500' : 'bg-gray-500'} flex items
